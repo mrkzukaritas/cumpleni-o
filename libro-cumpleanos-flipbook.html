@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feliz cumpleaños, mi amor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400;1,500;1,600&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--W:min(46vw,64vh);--cream:#f8efde;--wine:#6b1c28;--rose:#e9a4b0;--blush:#f6d9dc;--gold:#d8a94f;--navy:#15213d;--ink:#2b201d;--ink-soft:#6e5b52;--brown:#4b2a20}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 35%,#fffdf8 0,#ebe3d6 70%);font-family:'Poppins',system-ui,sans-serif;color:var(--ink);overflow:hidden;-webkit-tap-highlight-color:transparent}
+.stage{position:relative;perspective:2600px;font-size:calc(var(--W)/22)}
+.book{position:relative;width:calc(var(--W)*2);height:calc(var(--W)*4/3);transition:transform .9s cubic-bezier(.45,.05,.25,1);transform-style:preserve-3d}
+.leaf{position:absolute;left:50%;top:0;width:50%;height:100%;transform-origin:left center;transform-style:preserve-3d;transition:transform .9s cubic-bezier(.45,.05,.25,1)}
+.leaf.flipped{transform:rotateY(-180deg)}
+.face{position:absolute;inset:0;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 .5em 1.5em #0002}
+.face.b{transform:rotateY(180deg)}
+.face::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#0003,#0000 9%)}
+.face.b::after{background:linear-gradient(270deg,#0003,#0000 9%)}
+.dark{color:#f7e9da}
+.t{position:absolute}
+.ph{position:absolute;background:#efe5d5;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--ink-soft);cursor:pointer;transition:filter .2s}
+.ph:hover{filter:brightness(.97)}
+.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:var(--fit,cover);object-position:center}
+.ph.has .hint{display:none}
+.ph .hint{display:flex;flex-direction:column;align-items:center;gap:.35em;font:500 .42em/1.35 'Poppins',sans-serif;letter-spacing:.1em;text-transform:uppercase;padding:.5em;pointer-events:none;text-align:center}
+.ph .hint svg{width:1.9em;height:1.9em;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linejoin:round}
+.ph input{display:none}
+.ph:focus-within{outline:2px solid #4a97c8}
+.arr{pointer-events:auto;position:absolute;bottom:.4em;z-index:5;width:2.3em;height:2.3em;border:0;border-radius:50%;background:#fffa;display:grid;place-items:center;cursor:pointer;color:var(--ink);transition:background .2s}
+.arr:hover{background:#fff}
+.arr svg{width:1.05em;height:1.05em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.arr.n{right:.7em}.arr.p{left:.7em}
+.arr:focus-visible{outline:2px solid #4a97c8}
+.nav{position:absolute;inset:0;pointer-events:none;z-index:1000;transition:transform .9s cubic-bezier(.45,.05,.25,1)}
+.cake{width:100%;height:auto;display:block}
+.flame{transform-box:fill-box;transform-origin:50% 100%;animation:fl .9s ease-in-out infinite}
+@keyframes fl{0%,100%{transform:scaleY(1) rotate(-3deg)}50%{transform:scaleY(1.15) rotate(3deg)}}
+@media(prefers-reduced-motion:reduce){.leaf,.book,.nav{transition:none}*{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="stage"><div class="book" id="book"></div><div class="nav" id="nav"><button class="arr p" data-d="-1" aria-label="Página anterior"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="arr n" data-d="1" aria-label="Página siguiente"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div></div>
+
+<script>
+/* ============ TUS DATOS: cambia solo lo que está entre comillas o los números ============ */
+const C = {
+  el:    "Ivan",          // nombre de él
+  edad:  "21",            // la edad que cumple
+  dia:   23,              // día del cumpleaños (número)
+  mes:   12,              // mes (1 = enero ... 12 = diciembre)
+  anio:  2026,            // año
+  crema: "#f4a6b8",       // color de la crema del pastel
+  carta: "Hola mi amor, feliz cumpleaños al mejor novio del mundo. Espero que tengas un día maravilloso y que sigas siendo la persona increíble, graciosa, responsable e inteligente que eres. Te mereces todo lo mejor del mundo y más. Espero poder acompañarte en todo lo que te falta de vida y hacerte feliz siempre. Te amo."
+};
+
+/* ╔═══════════════════════════════════════════════════════════════╗
+   ║  👇  RUTAS DE LAS FOTOS (ya van puestas, cámbialas si quieres) ║
+   ║  Cada foto va en la carpeta "fotos" junto a este archivo.      ║
+   ║  Si una ruta está vacía "" o no existe, sale el hueco para     ║
+   ║  subir la foto tocándolo.                                      ║
+   ╚═══════════════════════════════════════════════════════════════╝ */
+const FOTOS = {
+  cara:   "fotos/cara.png",     // ◄◄◄ página 2: su cara (recortada, png)
+  grande: "fotos/grande.png",   // ◄◄◄ página 4: foto grande de abajo
+  tira0:  "fotos/1.png", tira1: "fotos/2.png", tira2: "fotos/3.png",   // ◄◄◄ página 5: tira izquierda
+  tira3:  "fotos/4.png", tira4: "fotos/6.png", tira5: "fotos/5.png",   // ◄◄◄ página 5: tira derecha
+  izq0:   "fotos/7.png", izq1: "fotos/11.png",   // ◄◄◄ página 6: las 2 fotos de los corazones
+  polaroid:"fotos/15.png",      // ◄◄◄ página 7: polaroid azul
+  col0: "fotos/9.png", col1: "fotos/10.png", col2: "fotos/8.png",      // ◄◄◄ página 8: collage
+  col3: "fotos/12.png", col4: "fotos/13.png", col5: "fotos/14.png",
+  cuadro: "fotos/16.png",       // ◄◄◄ página 9: foto con marco negro
+  sello:  "fotos/17.png",       // ◄◄◄ página 10: estampilla
+  der0: "fotos/18.png", der1: "fotos/19.png",   // ◄◄◄ página 11: "Love"
+  mos0: "fotos/20.png", mos1: "fotos/21.png", mos2: "fotos/22.png", mos3: "fotos/23.png",   // ◄◄◄ página 12: mosaico
+  mos4: "fotos/26.png", mos5: "fotos/25.png", mos6: "fotos/24.png",
+  circ0: "fotos/27.png", circ1: "fotos/28.png", circ2: "fotos/29.png",   // ◄◄◄ página 13: fotos redondas
+  circ3: "fotos/30.png", circ4: "fotos/31.png", circ5: "fotos/32.png"
+};
+/* Además puedes tocar cualquier hueco para subir una foto; esa se guarda en este navegador. */
+/* ============================================================================================ */
+
+const KEY = 'libro-cumple-fotos-v2';
+const SAVED = (() => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { return {}; } })();
+const MESES = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
+const SERIF = "font-family:'Playfair Display',Georgia,serif;";
+const CENTER = "text-align:center;";
+const U = n => `calc(var(--W)*${(n/22).toFixed(5)})`;
+const box = (x,y,w,h) => `left:${U(x)};top:${U(y)};width:${U(w)};height:${U(h)}`;
+const T = (html,x,y,w,ex='') => `<div class="t" style="left:${U(x)};top:${U(y)};width:${U(w)};${ex}">${html}</div>`;
+const CAM = '<svg viewBox="0 0 24 24"><path d="M3.5 8.2h3.2L8.6 5.5h6.8l1.9 2.7h3.2v10.3H3.5z"/><circle cx="12" cy="13.2" r="3.3"/></svg>';
+
+/* Hueco para foto: usa la ruta de FOTOS (o la que subiste tocando) */
+const ph = (id,x,y,w,h,o={}) => {
+  const src = SAVED[id] || FOTOS[id];
+  return `<label class="ph${src?' has':''}" data-id="${id}" style="${box(x,y,w,h)};${o.css||''}">${src?`<img alt="" src="${src}" onerror="this.parentNode.classList.remove('has');this.remove()">`:''}<span class="hint">${CAM}${o.noText?'':'<span>Toca para subir<br>tu foto</span>'}</span><input type="file" accept="image/*"></label>`;
+};
+const heart = (c,x,y,w) => T(`<svg viewBox="0 0 24 22" style="width:100%;display:block"><path d="M12 21C4 15 1 11 1 6.5 1 3.4 3.4 1 6.3 1 8.4 1 10.6 2.2 12 4.2 13.4 2.2 15.6 1 17.7 1 20.6 1 23 3.4 23 6.5 23 11 20 15 12 21z" fill="${c}"/></svg>`,x,y,w);
+const star = (n,a,b) => 'polygon(' + Array.from({length:n*2},(_,i)=>{const r=i%2?b:a,t=Math.PI*i/n;return (50+r*Math.sin(t)).toFixed(1)+'% '+(50-r*Math.cos(t)).toFixed(1)+'%'}).join(',') + ')';
+const burst = (x,y,s,c,n,a,b) => `<div class="t" style="${box(x,y,s,s)};background:${c};clip-path:${star(n,a,b)}"></div>`;
+const frame = (c='#d8a94f') => `<div class="t" style="${box(.9,.9,20.2,27.5)};border:1px solid ${c};border-radius:.3em;opacity:.85"></div>`;
+const HEARTS = "url('data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60"><path d="M30 46C12 34 14 19 22 17c4-1 7 2 8 5 1-3 4-6 8-5 8 2 10 17-8 29z" fill="#e9a4b0" fill-opacity=".38"/></svg>') + "')";
+
+/* Pastel dibujado (estilo caricatura, la crema usa el color C.crema) */
+function cake(c) {
+  return `<svg class="cake" viewBox="0 0 160 120" aria-hidden="true" fill="#fff" stroke="#222" stroke-width="1.6">
+<ellipse cx="80" cy="108" rx="62" ry="8" fill="#ddd"/><path d="M28 64h104v38q-52 12-104 0z"/><path d="M28 64q9 14 17 0t17 0 17 0 17 0 17 0 17 0" fill="${c}"/>
+<path d="M44 40h72v24H44z"/><path d="M44 40q9 12 18 0t18 0 18 0 18 0" fill="${c}"/>
+<path d="M40 78h80M38 88h84M40 97h80" stroke-dasharray="2 4"/>
+${[56,68,80,92,104].map((x,i)=>`<path d="M${x} 40V22"/><path class="flame" style="animation-delay:${i*.17}s" d="M${x} 10q5 7 0 11q-5-4 0-11z" fill="#e8a33d" stroke="none"/>`).join('')}</svg>`;
+}
+
+/* Calendario del mes */
+function calendar() {
+  const first = (new Date(C.anio, C.mes-1, 1).getDay() + 6) % 7;   // semana empieza en lunes
+  const days = new Date(C.anio, C.mes, 0).getDate();
+  let h = '';
+  ['L','M','M','J','V','S','D'].forEach(d => h += `<i class="wk">${d}</i>`);
+  for (let i=0;i<first;i++) h += '<i></i>';
+  for (let d=1; d<=days; d++) h += d===C.dia
+    ? `<i class="on">${d}</i>` : `<i>${d}</i>`;
+  return `<div class="t" style="left:${U(3.3)};top:${U(7.4)};width:${U(15.4)};display:grid;grid-template-columns:repeat(7,2.2em);gap:.55em 0;justify-content:center;text-align:center;font-size:1em;color:#f3d9d4;
+    font-family:'Poppins',sans-serif">
+    <style>.cal i{font-style:normal;font-size:.72em;display:grid;place-items:center;width:2.2em;aspect-ratio:1;border-radius:50%}.cal .wk{opacity:.6;font-size:.6em;letter-spacing:.1em}.cal .on{background:var(--rose);color:var(--wine);font-weight:600}</style>
+    <div class="cal" style="display:contents">${h}</div></div>`;
+}
+
+/* Tira de fotos tipo película */
+const strip = (ids,x,y,r) => `<div class="t" style="${box(x,y,8.8,20.6)};background:#fbf6ec;transform:rotate(${r}deg);box-shadow:0 .4em 1em #0007;border-radius:.2em;border-left:.42em dotted #4b2a2066;border-right:.42em dotted #4b2a2066">${ids.map((id,i)=>ph(id,.9,.9+i*6.4,6.9,5.6)).join('')}</div>`;
+
+/* Marco polaroid */
+const polaroid = (id,x,y,w,h,r,caption,ex='') => `<div class="t" style="${box(x,y,w,h)};background:#fff;transform:rotate(${r}deg);box-shadow:0 .5em 1.2em #2f5f8f40;${ex}">${ph(id,.7,.7,w-1.4,w-1.4+ (h-w)*0)}${caption}</div>`;
+
+/* ========== PÁGINAS: [fondo, texto claro?, contenido] ========== */
+const P = {
+cover: [`radial-gradient(circle at 50% 58%,#f4cfd4 0,#f8efde 8em)`, 0,
+  frame() +
+  T('Para '+C.el, 0, 2.5, 22, CENTER+"font-size:.62em;letter-spacing:.42em;text-transform:uppercase;font-weight:600;color:var(--wine)") +
+  T('<i>Feliz cumpleaños,</i>', 0, 3.7, 22, CENTER+SERIF+'font-size:1.75em;line-height:1.1;color:var(--ink)') +
+  T('mi amor', 0, 6.1, 22, CENTER+SERIF+'font-size:2.7em;font-weight:600;line-height:1;color:var(--wine)') +
+  T(cake(C.crema), 2.7, 10.2, 16.6) +
+  T('Un año más,<br>mucho más lleno de alegría', 0, 24.3, 22, CENTER+SERIF+'font-style:italic;font-size:1.05em;line-height:1.4;color:var(--ink-soft)')
+],
+
+s1L: [`var(--cream)`, 0,
+  frame() +
+  T('Esto es para', 0, 2.5, 22, CENTER+'font-size:.95em;letter-spacing:.06em') +
+  T(`<i>${C.el}</i>`, 0, 3.4, 22, CENTER+SERIF+'font-size:2.9em;font-weight:600;color:var(--wine);line-height:1.1') +
+  burst(3.4, 7.2, 15.2, '#eed49a', 14, 50, 40) +
+  ph('cara', 6.6, 8.9, 8.8, 11.6, {css:'transform:rotate(-2deg);border:.3em solid #fff;box-shadow:0 .4em 1em #0003'}) +
+  /* gorrito de cumpleaños sobre la cabeza */
+  T('', 9.5, 6.7, 3.6, `height:${U(3.7)};background:repeating-linear-gradient(135deg,#1f3a6b 0 .45em,#fff .45em .9em);clip-path:polygon(50% 0,100% 100%,0 100%);transform:rotate(7deg);z-index:3`) +
+  T('', 10.95, 6.15, .95, `height:${U(.95)};border-radius:50%;background:#d8a94f;z-index:4;box-shadow:0 .1em .2em #0003`) +
+  heart('#e9a4b0', 16.4, 7.4, 2.6) + heart('#6b1c28', 18.6, 12.2, 1.7) +
+  T(`<b>${C.el}</b> está cumpliendo`, 0, 21.9, 22, CENTER+'font-size:.95em') +
+  T(`${C.edad} <span style="font-size:.5em">años</span>`, 0, 23.2, 22, CENTER+SERIF+'font-size:3em;font-weight:600;color:var(--wine);line-height:1.1')
+],
+
+s1R: [`var(--wine)`, 1,
+  T(MESES[C.mes-1], 0, 2.4, 22, CENTER+SERIF+'font-style:italic;font-size:3.1em;line-height:1;color:#f3d9d4') +
+  T('Ese día cumples '+C.edad+' años', 0, 26.2, 22, CENTER+'font-size:.8em;letter-spacing:.06em;opacity:.85') +
+  calendar()
+],
+
+s2L: [`var(--cream)`, 0,
+  T('Feliz cumpleaños', 2.2, 2.2, 18, SERIF+'font-size:1.6em;font-weight:600;color:var(--wine)') +
+  T(C.carta, 2.2, 4.4, 17.6, SERIF+'font-style:italic;font-size:.8em;line-height:1.5;color:var(--ink)') +
+  ph('grande', 0, 14.4, 22, 14.93, {css:'border-radius:0'})
+],
+
+s2R: [`radial-gradient(#f4ead7 .09em,transparent .13em) 0 0/1.8em 1.8em, var(--brown)`, 1,
+  strip(['tira0','tira1','tira2'], 2.6, 3.2, -4) +
+  strip(['tira3','tira4','tira5'], 11.6, 5.6, 3)
+],
+
+s3L: [`url('fotos/corazones.png') center/cover no-repeat`, 0,
+  ph('izq0', 4.4, 2.2, 11.4, 13.2, {css:'transform:rotate(-2deg);border:.32em solid #fff;box-shadow:0 .4em 1em #6b1c2833'}) +
+  ph('izq1', 6.4, 15.4, 11.4, 13.2, {css:'transform:rotate(2.5deg);border:.32em solid #fff;box-shadow:0 .4em 1em #6b1c2833'})
+],
+
+s3R: [`linear-gradient(180deg,#e2f0fb,#c4e0f5)`, 0,
+  T('Un nuevo', 0, 2.2, 22, CENTER+SERIF+'font-style:italic;font-size:2.5em;line-height:1.05;color:#2f5f8f') +
+  T('capítulo', 0, 4.7, 22, CENTER+SERIF+'font-style:italic;font-size:2.5em;line-height:1.05;color:#2f5f8f') +
+  `<div class="t" style="${box(4.4,8.6,13.2,17.6)};background:#fff;transform:rotate(-3deg);box-shadow:0 .5em 1.2em #2f5f8f40">${ph('polaroid',.7,.7,11.8,12.4)}<div class="t" style="left:0;top:${U(13.6)};width:${U(13.2)};text-align:center;${SERIF}font-style:italic;font-size:1.05em;color:#2f5f8f">capítulo ${C.edad}</div></div>` +
+  `<div class="t" style="${box(8.4,7.4,5.2,1.7)};background:#ffffffcc;transform:rotate(2deg);box-shadow:0 0 .3em #0002"></div>` +
+  burst(2.2,2.4,1.6,'#fff',5,50,20) + burst(18.6,7.6,1.2,'#fff',5,50,20) + burst(2.6,25,1.2,'#fff',5,50,20) +
+  T('Esto es para ti<br>y todo lo bueno que viene', 0, 25.7, 22, CENTER+'font-size:.82em;line-height:1.5;color:#2f5f8f')
+],
+
+s4L: [`radial-gradient(#ffffff12 .08em,transparent .12em) 0 0/1.8em 1.8em, var(--wine)`, 1,
+  ph('col0', 2, 2, 4.6, 5.6, {css:'transform:rotate(-3deg);border:.2em solid #fbf3e6'}) +
+  ph('col1', 14.4, 3.2, 4.8, 4.8, {css:'transform:rotate(2deg);border:.2em solid #fbf3e6'}) +
+  ph('col2', 1.2, 8.6, 4.2, 4.6, {css:'transform:rotate(2deg);border:.2em solid #fbf3e6'}) +
+  ph('col3', 12.2, 9.6, 4.6, 5.6, {css:'transform:rotate(-2deg);border:.2em solid #fbf3e6'}) +
+  ph('col4', 3, 20.2, 5.6, 5.8, {css:'transform:rotate(3deg);border:.2em solid #fbf3e6'}) +
+  ph('col5', 16.2, 19.4, 3.9, 5.6, {css:'transform:rotate(-3deg);border:.2em solid #fbf3e6'}) +
+  T('feliz', 9.2, 3.2, 5, SERIF+'font-style:italic;font-size:1em') +
+  T('(mi cielo)', 6.4, 10.8, 6, SERIF+'font-style:italic;font-size:1em') +
+  T('cumple', 16.8, 15.6, 5, SERIF+'font-style:italic;font-size:1em') +
+  T(C.edad, 1.6, 16.4, 4, SERIF+'font-style:italic;font-size:1.3em') +
+  T('(mi niño)', 10.2, 25.6, 6, SERIF+'font-style:italic;font-size:1em')
+],
+
+s4R: [`radial-gradient(#d9c9b0 .08em,transparent .12em) 0 0/1.6em 1.6em, var(--cream)`, 0,
+  `<div class="t" style="${box(3.1,4.6,15.8,20)};background:#1f1b1a;padding:.45em;box-shadow:0 .4em 1em #0004">${ph('cuadro',0,0,14.9,19.1,{css:'position:absolute'})}</div>`
+],
+
+s5L: [`radial-gradient(circle at 16% 12%,#b5484f 0 4.4em,transparent 4.6em),radial-gradient(circle at 90% 90%,#b5484f 0 5.4em,transparent 5.6em),radial-gradient(circle at 92% 8%,#d98489 0 2.8em,transparent 3em),#ecc7c0`, 0,
+  `<div class="t" style="${box(2.6,4.4,16.8,21.4)};background:#fff;transform:rotate(-2deg);box-shadow:0 .4em 1em #0004">${ph('sello',.8,.8,15.2,19.8,{css:'position:absolute;outline:.3em dotted #fff;outline-offset:-.5em'})}</div>`
+],
+
+s5R: [`var(--wine)`, 1,
+  T('Para quien me hace sonreír', 1.8, 2.2, 14, SERIF+'font-style:italic;font-size:.9em;color:#f3d9d4') +
+  ph('der0', 7.4, 3.6, 13.4, 7.2, {css:'--fit:contain;background:transparent;color:#f3d9d4'}) +
+  T('Love', 1.6, 12.2, 19, SERIF+'font-style:italic;font-size:3.4em;line-height:1;color:#f3d9d4') +
+  ph('der1', 5.6, 16.4, 13.4, 7.2, {css:'--fit:contain;background:transparent;color:#f3d9d4'}) +
+  T('No dejes de ser como eres', 2, 24.4, 18.4, 'text-align:right;font-size:.8em;font-style:italic;'+SERIF+'color:#f3d9d4')
+],
+
+s6L: [`radial-gradient(#fff9 .07em,transparent .11em) 0 0/2.4em 2.4em, var(--navy)`, 1,
+  [[1.6,4.4],[8,4.4],[14.4,4.4],[4.8,11.2],[11.2,11.2],[4.8,18],[11.2,18]].map((p,i)=>
+    ph('mos'+i, p[0], p[1], 6, 6, {css:'border-radius:.4em;border:.22em solid #fbf3e6;box-shadow:0 .3em .8em #0006'})).join('')
+],
+
+s6R: [`${HEARTS} 0 0/3em 3em, #fbf1e2`, 0,
+  [[1.2,2.4],[8.7,2.4],[16.2,2.4],[1.2,21.6],[8.7,21.6],[16.2,21.6]].map((p,i)=>
+    ph('circ'+i, p[0], p[1], 4.6, 4.6, {css:'border-radius:50%;box-shadow:0 .2em .5em #0004'})).join('') +
+  T('Tú eres el<br>mejor hombre<br>que existe', 2.2, 9.7, 17.6, `${CENTER}${SERIF}font-size:1.35em;font-weight:600;line-height:1.45;color:var(--ink);background:#fff8ecE6;padding:.8em 1em;border-radius:.4em`)
+],
+
+fin: [`var(--cream)`, 0,
+  frame() +
+  heart('#c1272d', 9.4, 4.6, 3.2) +
+  T('Ten un feliz<br>cumpleaños', 0, 9.4, 22, CENTER+SERIF+'font-style:italic;font-size:2.2em;line-height:1.15;color:var(--wine)') +
+  T('Con amor,', 0, 17.2, 22, CENTER+'font-size:.72em;letter-spacing:.24em;text-transform:uppercase;color:var(--ink-soft)') +
+  T('María Stefanie', 0, 18.6, 22, CENTER+SERIF+'font-style:italic;font-size:1.5em;color:var(--ink)')
+]
+};
+
+/* hojas: [frente, reverso] */
+const order = [['cover','s1L'],['s1R','s2L'],['s2R','s3L'],['s3R','s4L'],['s4R','s5L'],['s5R','s6L'],['s6R','fin']];
+const face = (k, side) => { const [bg,d,h] = P[k]; return `<div class="face ${side}${d?' dark':''}" style="background:${bg}">${h}</div>`; };
+const book = document.getElementById('book'), N = order.length;
+book.innerHTML = order.map(([a,b]) => `<div class="leaf">${face(a,'f')}${face(b,'b')}</div>`).join('');
+const leaves = [...book.children];
+let cur = 0;
+function go(n) {
+  const old = cur; cur = Math.max(0, Math.min(N, n)); if (cur === old) return;
+  const turning = Math.min(old, cur);
+  leaves.forEach((l,i) => { l.classList.toggle('flipped', i < cur); l.style.zIndex = i === turning ? 100 : (i < cur ? i : N - i); });
+  setTimeout(() => { leaves[turning].style.zIndex = turning < cur ? turning : N - turning; }, 900);
+  ui();
+}
+const nav = document.getElementById('nav'), pb = nav.children[0], nb = nav.children[1];
+function ui() {
+  const sh = cur === 0 ? 'translateX(calc(var(--W) / -2))' : cur === N ? 'translateX(calc(var(--W) / 2))' : 'none';
+  book.style.transform = nav.style.transform = sh;
+  pb.style.display = cur > 0 ? '' : 'none'; nb.style.display = cur < N ? '' : 'none';
+  pb.style.color = cur > 0 && P[order[cur-1][1]][1] ? '#f6e8d8' : '#2b201d';
+  nb.style.color = cur < N && P[order[cur][0]][1] ? '#f6e8d8' : '#2b201d';
+  pb.style.background = cur > 0 && P[order[cur-1][1]][1] ? '#0003' : '#fffa';
+  nb.style.background = cur < N && P[order[cur][0]][1] ? '#0003' : '#fffa';
+}
+leaves.forEach((l,i) => l.style.zIndex = N - i);
+ui();
+
+/* Fotos: al elegir una imagen se reduce, se muestra en su hueco y se guarda */
+function setPhoto(id, data) {
+  SAVED[id] = data;
+  document.querySelectorAll(`.ph[data-id="${id}"]`).forEach(l => {
+    l.classList.add('has');
+    let im = l.querySelector('img');
+    if (!im) { im = new Image(); im.alt = ''; l.prepend(im); }
+    im.src = data;
+  });
+}
+document.addEventListener('change', e => {
+  const inp = e.target;
+  if (!(inp instanceof HTMLInputElement) || inp.type !== 'file' || !inp.files[0]) return;
+  const id = inp.closest('.ph').dataset.id;
+  const url = URL.createObjectURL(inp.files[0]);
+  const im = new Image();
+  im.onload = () => {
+    const s = Math.min(1, 1000 / Math.max(im.width, im.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(im.width * s); c.height = Math.round(im.height * s);
+    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+    setPhoto(id, c.toDataURL('image/jpeg', .86));
+    try { localStorage.setItem(KEY, JSON.stringify(SAVED)); } catch (err) {}
+    URL.revokeObjectURL(url);
+  };
+  im.src = url; inp.value = '';
+});
+
+document.addEventListener('click', e => { const b = e.target.closest('.arr'); if (b) go(cur + +b.dataset.d); });
+addEventListener('keydown', e => { if (e.key === 'ArrowRight') go(cur + 1); if (e.key === 'ArrowLeft') go(cur - 1); });
+let sx = null;
+book.addEventListener('touchstart', e => sx = e.touches[0].clientX, { passive: true });
+book.addEventListener('touchend', e => { if (sx === null) return; const d = e.changedTouches[0].clientX - sx; if (Math.abs(d) > 50) go(cur + (d < 0 ? 1 : -1)); sx = null; });
+</script>
+</body>
+</html>
