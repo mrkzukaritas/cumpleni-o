@@ -21,14 +21,9 @@ body{margin:0;display:grid;place-items:center;background:radial-gradient(ellipse
 .face.b::after{background:linear-gradient(270deg,#0003,#0000 9%)}
 .dark{color:#f7e9da}
 .t{position:absolute}
-.ph{position:absolute;background:#efe5d5;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--ink-soft);cursor:pointer;transition:filter .2s}
+.ph{position:absolute;background:#efe5d5;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--ink-soft);transition:filter .2s}
 .ph:hover{filter:brightness(.97)}
 .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:var(--fit,cover);object-position:center}
-.ph.has .hint{display:none}
-.ph .hint{display:flex;flex-direction:column;align-items:center;gap:.35em;font:500 .42em/1.35 'Poppins',sans-serif;letter-spacing:.1em;text-transform:uppercase;padding:.5em;pointer-events:none;text-align:center}
-.ph .hint svg{width:1.9em;height:1.9em;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linejoin:round}
-.ph input{display:none}
-.ph:focus-within{outline:2px solid #4a97c8}
 .arr{pointer-events:auto;position:absolute;bottom:.4em;z-index:5;width:2.3em;height:2.3em;border:0;border-radius:50%;background:#fffa;display:grid;place-items:center;cursor:pointer;color:var(--ink);transition:background .2s}
 .arr:hover{background:#fff}
 .arr svg{width:1.05em;height:1.05em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -59,8 +54,7 @@ const C = {
 /* ╔═══════════════════════════════════════════════════════════════╗
    ║  👇  RUTAS DE LAS FOTOS (ya van puestas, cámbialas si quieres) ║
    ║  Cada foto va en la carpeta "fotos" junto a este archivo.      ║
-   ║  Si una ruta está vacía "" o no existe, sale el hueco para     ║
-   ║  subir la foto tocándolo.                                      ║
+   ║  Solo se muestran las fotos indicadas en esta configuración.   ║
    ╚═══════════════════════════════════════════════════════════════╝ */
 const FOTOS = {
   cara:   "fotos/cara.png",     // ◄◄◄ página 2: su cara (recortada, png)
@@ -79,23 +73,18 @@ const FOTOS = {
   circ0: "fotos/27.png", circ1: "fotos/28.png", circ2: "fotos/29.png",   // ◄◄◄ página 13: fotos redondas
   circ3: "fotos/30.png", circ4: "fotos/31.png", circ5: "fotos/32.png"
 };
-/* Además puedes tocar cualquier hueco para subir una foto; esa se guarda en este navegador. */
 /* ============================================================================================ */
 
-const KEY = 'libro-cumple-fotos-v2';
-const SAVED = (() => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { return {}; } })();
 const MESES = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
 const SERIF = "font-family:'Playfair Display',Georgia,serif;";
 const CENTER = "text-align:center;";
 const U = n => `calc(var(--W)*${(n/22).toFixed(5)})`;
 const box = (x,y,w,h) => `left:${U(x)};top:${U(y)};width:${U(w)};height:${U(h)}`;
 const T = (html,x,y,w,ex='') => `<div class="t" style="left:${U(x)};top:${U(y)};width:${U(w)};${ex}">${html}</div>`;
-const CAM = '<svg viewBox="0 0 24 24"><path d="M3.5 8.2h3.2L8.6 5.5h6.8l1.9 2.7h3.2v10.3H3.5z"/><circle cx="12" cy="13.2" r="3.3"/></svg>';
-
-/* Hueco para foto: usa la ruta de FOTOS (o la que subiste tocando) */
+/* Contenedor de foto: solo muestra las rutas configuradas en FOTOS. */
 const ph = (id,x,y,w,h,o={}) => {
-  const src = SAVED[id] || FOTOS[id];
-  return `<label class="ph${src?' has':''}" data-id="${id}" style="${box(x,y,w,h)};${o.css||''}">${src?`<img alt="" src="${src}" onerror="this.parentNode.classList.remove('has');this.remove()">`:''}<span class="hint">${CAM}${o.noText?'':'<span>Toca para subir<br>tu foto</span>'}</span><input type="file" accept="image/*"></label>`;
+  const src = FOTOS[id];
+  return `<div class="ph${src?' has':''}" data-id="${id}" style="${box(x,y,w,h)};${o.css||''}">${src?`<img alt="" src="${src}" onerror="this.remove()">`:''}</div>`;
 };
 const heart = (c,x,y,w) => T(`<svg viewBox="0 0 24 22" style="width:100%;display:block"><path d="M12 21C4 15 1 11 1 6.5 1 3.4 3.4 1 6.3 1 8.4 1 10.6 2.2 12 4.2 13.4 2.2 15.6 1 17.7 1 20.6 1 23 3.4 23 6.5 23 11 20 15 12 21z" fill="${c}"/></svg>`,x,y,w);
 const star = (n,a,b) => 'polygon(' + Array.from({length:n*2},(_,i)=>{const r=i%2?b:a,t=Math.PI*i/n;return (50+r*Math.sin(t)).toFixed(1)+'% '+(50-r*Math.cos(t)).toFixed(1)+'%'}).join(',') + ')';
@@ -265,34 +254,6 @@ function ui() {
 }
 leaves.forEach((l,i) => l.style.zIndex = N - i);
 ui();
-
-/* Fotos: al elegir una imagen se reduce, se muestra en su hueco y se guarda */
-function setPhoto(id, data) {
-  SAVED[id] = data;
-  document.querySelectorAll(`.ph[data-id="${id}"]`).forEach(l => {
-    l.classList.add('has');
-    let im = l.querySelector('img');
-    if (!im) { im = new Image(); im.alt = ''; l.prepend(im); }
-    im.src = data;
-  });
-}
-document.addEventListener('change', e => {
-  const inp = e.target;
-  if (!(inp instanceof HTMLInputElement) || inp.type !== 'file' || !inp.files[0]) return;
-  const id = inp.closest('.ph').dataset.id;
-  const url = URL.createObjectURL(inp.files[0]);
-  const im = new Image();
-  im.onload = () => {
-    const s = Math.min(1, 1000 / Math.max(im.width, im.height));
-    const c = document.createElement('canvas');
-    c.width = Math.round(im.width * s); c.height = Math.round(im.height * s);
-    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
-    setPhoto(id, c.toDataURL('image/jpeg', .86));
-    try { localStorage.setItem(KEY, JSON.stringify(SAVED)); } catch (err) {}
-    URL.revokeObjectURL(url);
-  };
-  im.src = url; inp.value = '';
-});
 
 document.addEventListener('click', e => { const b = e.target.closest('.arr'); if (b) go(cur + +b.dataset.d); });
 addEventListener('keydown', e => { if (e.key === 'ArrowRight') go(cur + 1); if (e.key === 'ArrowLeft') go(cur - 1); });
